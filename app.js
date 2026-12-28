@@ -42,7 +42,7 @@ async function loadDirectory() {
   statusEl.textContent = 'Loading approved business listings…';
   const {data, error} = await db.from('businesses')
     .select('id,business_name,description,phone,whatsapp,town,state,category_name_input,categories(category_name)')
-    .eq('status','approved').order('business_name');
+    .eq('status','approved').gt('paid_until', new Date().toISOString()).order('business_name');
   if (error) {
     statusEl.textContent = 'The directory database is not ready yet. Complete the SQL setup in the project package, then refresh this page.';
     console.error(error); return;

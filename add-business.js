@@ -26,20 +26,12 @@ form.addEventListener('submit', async event => {
       return;
     }
 
-    const value = name => form.elements[name].value.trim();
+    const details = {};
+    ['business_name', 'category', 'town', 'state', 'phone', 'whatsapp',
+      'address', 'description', 'payer_name', 'payment_reference']
+      .forEach(name => { details[name] = form.elements[name].value.trim(); });
 
-    const { error } = await db.from('businesses').insert({
-      owner_id: user.id,
-      business_name: value('business_name'),
-      category_name_input: value('category'),
-      town: value('town'),
-      state: value('state'),
-      phone: value('phone'),
-      whatsapp: value('whatsapp') || null,
-      address: value('address') || null,
-      description: value('description') || null,
-      status: 'pending'
-    });
+    const { error } = await db.rpc('submit_business', { details });
 
     if (error) {
       message.textContent = 'Submission failed: ' + error.message;
@@ -47,7 +39,7 @@ form.addEventListener('submit', async event => {
     }
 
     form.reset();
-    message.textContent = 'Submitted! Your business will appear after an administrator approves it.';
+    message.textContent = 'Submitted! Your business will appear after we confirm your payment and approve it.';
   } catch (err) {
     message.textContent = err.message || 'Submission failed. Try again.';
   } finally {

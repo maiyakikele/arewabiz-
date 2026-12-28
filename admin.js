@@ -66,6 +66,12 @@ function renderBusinesses() {
       ? new Date(b.created_at).toLocaleString()
       : 'Date unavailable';
 
+    const payment = [].concat(b.business_payments || [])[0];
+    const paidUntil = b.paid_until
+      ? new Date(b.paid_until).toLocaleDateString('en-GB')
+      : 'Not yet';
+    const expired = b.paid_until && new Date(b.paid_until) < new Date();
+
     return `
       <article class="business-card">
         <div class="business-top">
@@ -81,6 +87,9 @@ function renderBusinesses() {
         <p><strong>WhatsApp:</strong> ${escapeHtml(b.whatsapp || 'Not provided')}</p>
         <p><strong>Address:</strong> ${escapeHtml(b.address || 'Not provided')}</p>
         <p><strong>Description:</strong> ${escapeHtml(b.description || 'No description')}</p>
+        <p><strong>Sender:</strong> ${escapeHtml(payment?.payer_name || 'No payment details')}</p>
+        <p><strong>Reference:</strong> ${escapeHtml(payment?.payment_reference || 'None')}</p>
+        <p><strong>Paid until:</strong> ${escapeHtml(paidUntil)}${expired ? ' (expired)' : ''}</p>
         <p><strong>Submitted:</strong> ${escapeHtml(created)}</p>
 
         <div class="card-actions">
@@ -88,6 +97,12 @@ function renderBusinesses() {
             <button class="approve-button"
               data-action="approve" data-id="${escapeHtml(b.id)}">
               Approve
+            </button>` : ''}
+
+          ${status === 'approved' ? `
+            <button class="approve-button"
+              data-action="renew" data-id="${escapeHtml(b.id)}">
+              Renew 1 year
             </button>` : ''}
 
           ${status !== 'rejected' ? `
@@ -122,7 +137,9 @@ async function loadBusinesses() {
       town,
       state,
       status,
-      created_at
+      created_at,
+      paid_until,
+      business_payments(payer_name, payment_reference)
     `)
     .order('created_at', { ascending: false });
 
@@ -158,11 +175,26 @@ async function manageBusiness(id, action) {
 
     showMessage('Business listing deleted.');
   } else {
-    const newStatus = action === 'approve' ? 'approved' : 'rejected';
+    const newStatus = action === 'reject' ? 'rejected' : 'approved';
+    const changes = { status: newStatus };
+
+    if (newStatus === 'approved') {
+      if (!confirm('Have you seen the ₦2,000 in your Moniepoint account?')) {
+        return;
+      }
+      const current = business.paid_until ? new Date(business.paid_until) : null;
+      const active = current && current > new Date();
+      // A new year starts today, or is added on when renewing early
+      if (action === 'renew' || !active) {
+        const next = active ? current : new Date();
+        next.setFullYear(next.getFullYear() + 1);
+        changes.paid_until = next.toISOString();
+      }
+    }
 
     const { error } = await db
       .from('businesses')
-      .update({ status: newStatus })
+      .update(changes)
       .eq('id', id);
 
     if (error) {
