@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Discover and connect with businesses across all states in Nigeria.">
+  <title>ArewaBiz — Find Local. Connect. Grow.</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">A</span> ArewaBiz</a>
+    <nav><a href="#directory">Find businesses</a><a href="add-business.html">Add your business</a></nav>
+    <a class="nav-cta" href="login.html">Business login</a>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">YOUR LOCAL BUSINESS DIRECTORY</p>
+      <h1>Find local. <em>Connect.</em> Grow.</h1>
+      <p class="hero-copy">Discover businesses, services and professionals in your community.</p>
+      <form id="search-form" class="searchbar">
+        <input id="search-input" type="search" placeholder="What service are you looking for?" aria-label="Search businesses">
+        <button type="submit">Search</button>
+      </form>
+      <p class="hero-note">Connecting businesses in all 36 states and the FCT.</p>
+    </section>
+    <section class="section" id="directory">
+      <div class="section-heading"><div><p class="eyebrow">EXPLORE</p><h2>Discover businesses</h2></div><span id="result-count" class="muted"></span></div>
+      <div class="filters">
+        <select id="category-filter" aria-label="Filter by category"><option value="">All categories</option></select>
+        <select id="location-filter" aria-label="Filter by state"><option value="">All states</option><option value="Abia">Abia</option><option value="Adamawa">Adamawa</option><option value="Akwa Ibom">Akwa Ibom</option><option value="Anambra">Anambra</option><option value="Bauchi">Bauchi</option><option value="Bayelsa">Bayelsa</option><option value="Benue">Benue</option><option value="Borno">Borno</option><option value="Cross River">Cross River</option><option value="Delta">Delta</option><option value="Ebonyi">Ebonyi</option><option value="Edo">Edo</option><option value="Ekiti">Ekiti</option><option value="Enugu">Enugu</option><option value="FCT (Abuja)">FCT (Abuja)</option><option value="Gombe">Gombe</option><option value="Imo">Imo</option><option value="Jigawa">Jigawa</option><option value="Kaduna">Kaduna</option><option value="Kano">Kano</option><option value="Katsina">Katsina</option><option value="Kebbi">Kebbi</option><option value="Kogi">Kogi</option><option value="Kwara">Kwara</option><option value="Lagos">Lagos</option><option value="Nasarawa">Nasarawa</option><option value="Niger">Niger</option><option value="Ogun">Ogun</option><option value="Ondo">Ondo</option><option value="Osun">Osun</option><option value="Oyo">Oyo</option><option value="Plateau">Plateau</option><option value="Rivers">Rivers</option><option value="Sokoto">Sokoto</option><option value="Taraba">Taraba</option><option value="Yobe">Yobe</option><option value="Zamfara">Zamfara</option></select>
+      </div>
+      <div id="status" class="status">Connecting to ArewaBiz directory…</div>
+      <div id="business-grid" class="business-grid"></div>
+    </section>
+    <section class="join-banner">
+      <div><p class="eyebrow">GROW YOUR BUSINESS</p><h2>Put your business on the map.</h2><p>Reach more customers with a listing on ArewaBiz.</p></div>
+      <a class="button light" href="add-business.html">List your business</a>
+    </section>
+  </main>
+  <footer><strong>ArewaBiz</strong><span>Find Local. Connect. Grow.</span><span>© <span id="year"></span> ArewaBiz</span></footer>
+</body>
+</html>
