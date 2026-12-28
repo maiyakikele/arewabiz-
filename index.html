@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Discover and connect with businesses across Northern Nigeria.">
+  <title>ArewaBiz — Find Local. Connect. Grow.</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">A</span> ArewaBiz</a>
+    <nav><a href="#directory">Find businesses</a><a href="add-business.html">Add your business</a></nav>
+    <a class="nav-cta" href="login.html">Business login</a>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">YOUR LOCAL BUSINESS DIRECTORY</p>
+      <h1>Find local. <em>Connect.</em> Grow.</h1>
+      <p class="hero-copy">Discover businesses, services and professionals in your community.</p>
+      <form id="search-form" class="searchbar">
+        <input id="search-input" type="search" placeholder="What service are you looking for?" aria-label="Search businesses">
+        <button type="submit">Search</button>
+      </form>
+      <p class="hero-note">Starting in Jega, Kebbi State — growing across Arewa.</p>
+    </section>
+    <section class="section" id="directory">
+      <div class="section-heading"><div><p class="eyebrow">EXPLORE</p><h2>Discover businesses</h2></div><span id="result-count" class="muted"></span></div>
+      <div class="filters">
+        <select id="category-filter" aria-label="Filter by category"><option value="">All categories</option></select>
+        <select id="location-filter" aria-label="Filter by location"><option value="">All locations</option></select>
+      </div>
+      <div id="status" class="status">Connecting to ArewaBiz directory…</div>
+      <div id="business-grid" class="business-grid"></div>
+    </section>
+    <section class="join-banner">
+      <div><p class="eyebrow">GROW YOUR BUSINESS</p><h2>Put your business on the map.</h2><p>Reach more customers with a listing on ArewaBiz.</p></div>
+      <a class="button light" href="add-business.html">List your business</a>
+    </section>
+  </main>
+  <footer><strong>ArewaBiz</strong><span>Find Local. Connect. Grow.</span><span>© <span id="year"></span> ArewaBiz</span></footer>
+</body>
+</html>
