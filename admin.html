@@ -1,80 +1,72 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Dashboard | ArewaBiz</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArewaBiz Admin Dashboard</title>
   <link rel="stylesheet" href="admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html">ArewaBiz</a>
-    <div class="admin-actions">
-      <span>Administrator</span>
-      <button id="logout-button" class="logout-button">Sign out</button>
+    <a class="brand" href="index.html"><span class="brand-mark">A</span> ArewaBiz <small>ADMIN</small></a>
+    <div class="top-actions">
+      <span id="admin-email" class="muted"></span>
+      <button id="signout-button" class="button secondary" type="button">Sign out</button>
     </div>
   </header>
 
-  <main class="container">
-    <section class="welcome">
+  <main class="wrap">
+    <section class="page-heading">
       <div>
-        <p class="eyebrow">CONTROL PANEL</p>
-        <h1>Admin Dashboard</h1>
-        <p>Review and manage business listings on ArewaBiz.</p>
+        <p class="eyebrow">MARKETPLACE CONTROL CENTRE</p>
+        <h1>Administrator dashboard</h1>
+        <p class="muted">Review business registrations and manage marketplace access.</p>
       </div>
-      <button id="refresh-button" class="refresh-button">Refresh listings</button>
+      <button id="refresh-button" class="button" type="button">Refresh data</button>
     </section>
 
-    <section class="stats">
-      <article class="stat-card">
-        <span>Total listings</span>
-        <strong id="total-count">0</strong>
-      </article>
-      <article class="stat-card pending">
-        <span>Pending</span>
-        <strong id="pending-count">0</strong>
-      </article>
-      <article class="stat-card approved">
-        <span>Approved</span>
-        <strong id="approved-count">0</strong>
-      </article>
-      <article class="stat-card rejected">
-        <span>Rejected</span>
-        <strong id="rejected-count">0</strong>
-      </article>
-    </section>
+    <p id="page-message" class="message" role="status">Checking administrator access…</p>
 
-    <section class="listing-section">
-      <div class="section-heading">
-        <div>
-          <h2>Business listings</h2>
-          <p>Review submissions and update their status.</p>
+    <section id="dashboard-content" hidden>
+      <div class="stats">
+        <article class="stat"><span>Total businesses</span><strong id="total-count">—</strong></article>
+        <article class="stat"><span>Pending approval</span><strong id="pending-count">—</strong></article>
+        <article class="stat"><span>Approved</span><strong id="approved-count">—</strong></article>
+        <article class="stat"><span>Rejected</span><strong id="rejected-count">—</strong></article>
+      </div>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Business registrations</h2>
+            <p class="muted">Approve only businesses you have reviewed.</p>
+          </div>
+          <label class="filter-label" for="status-filter">Show
+            <select id="status-filter">
+              <option value="pending">Pending</option>
+              <option value="all">All businesses</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </label>
         </div>
-        <label class="search-box">
-          <span class="sr-only">Search listings</span>
-          <input id="search-input" type="search"
-            placeholder="Search business or town...">
-        </label>
-      </div>
-
-      <nav class="filters" aria-label="Filter listings">
-        <button class="filter active" data-filter="all">All</button>
-        <button class="filter" data-filter="pending">Pending</button>
-        <button class="filter" data-filter="approved">Approved</button>
-        <button class="filter" data-filter="rejected">Rejected</button>
-      </nav>
-
-      <p id="dashboard-message" class="message" role="status">
-        Checking administrator access...
-      </p>
-
-      <div id="business-list" class="business-list"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Business</th><th>Category</th><th>Location</th><th>Status</th><th>Submitted</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="business-rows">
+              <tr><td colspan="6" class="empty">Loading registrations…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
   </main>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

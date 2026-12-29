@@ -1,277 +1,111 @@
+(() => {
+  const db = window.arewabizSupabase;
+  const message = document.getElementById('page-message');
+  const content = document.getElementById('dashboard-content');
+  const rows = document.getElementById('business-rows');
+  const filter = document.getElementById('status-filter');
+  let businesses = [];
 
-const db = window.arewabizSupabase;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[ch]);
 
-const message = document.getElementById('dashboard-message');
-const businessList = document.getElementById('business-list');
-const searchInput = document.getElementById('search-input');
+  function showMessage(text, error = false) {
+    message.textContent = text;
+    message.classList.toggle('error', error);
+    message.hidden = false;
+  }
 
-let businesses = [];
-let activeFilter = 'all';
+  function renderStats() {
+    document.getElementById('total-count').textContent = businesses.length;
+    document.getElementById('pending-count').textContent = businesses.filter(x => x.status === 'pending').length;
+    document.getElementById('approved-count').textContent = businesses.filter(x => x.status === 'approved').length;
+    document.getElementById('rejected-count').textContent = businesses.filter(x => x.status === 'rejected').length;
+  }
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  })[char]);
-}
+  function renderRows() {
+    const selected = filter.value;
+    const shown = selected === 'all' ? businesses : businesses.filter(x => x.status === selected);
+    if (!shown.length) {
+      rows.innerHTML = '<tr><td colspan="6" class="empty">No registrations found in this view.</td></tr>';
+      return;
+    }
+    rows.innerHTML = shown.map(b => {
+      const location = [b.town, b.state].filter(Boolean).join(', ') || '—';
+      const category = b.category_name_input || b.category_name || 'Uncategorised';
+      const date = b.created_at ? new Date(b.created_at).toLocaleDateString() : '—';
+      const actions = b.status === 'pending'
+        ? `<div class="actions"><button class="button" data-id="${esc(b.id)}" data-status="approved">Approve</button><button class="button reject" data-id="${esc(b.id)}" data-status="rejected">Reject</button></div>`
+        : '—';
+      return `<tr>
+        <td><strong>${esc(b.business_name || 'Unnamed business')}</strong><span class="muted">${esc(b.phone || '')}</span></td>
+        <td>${esc(category)}</td><td>${esc(location)}</td>
+        <td><span class="status ${esc(b.status || 'pending')}">${esc(b.status || 'pending')}</span></td>
+        <td>${esc(date)}</td><td>${actions}</td>
+      </tr>`;
+    }).join('');
+  }
 
-function showMessage(text) {
-  message.textContent = text;
-}
+  async function loadBusinesses() {
+    showMessage('Loading business registrations…');
+    const { data, error } = await db.from('businesses')
+      .select('id,business_name,category_name_input,town,state,phone,status,created_at')
+      .order('created_at', { ascending: false });
+    if (error) {
+      showMessage('Could not load businesses: ' + error.message + '. Check that the administrator SQL policies have been applied.', true);
+      return;
+    }
+    businesses = data || [];
+    renderStats();
+    renderRows();
+    showMessage('Dashboard data loaded.');
+  }
 
-function updateCounts() {
-  document.getElementById('total-count').textContent = businesses.length;
-  document.getElementById('pending-count').textContent =
-    businesses.filter(b => b.status === 'pending').length;
-  document.getElementById('approved-count').textContent =
-    businesses.filter(b => b.status === 'approved').length;
-  document.getElementById('rejected-count').textContent =
-    businesses.filter(b => b.status === 'rejected').length;
-}
+  async function checkAdmin() {
+    if (!db) {
+      showMessage('Supabase did not initialise. Check that config.js loads before admin.js.', true);
+      return;
+    }
+    const { data: { user }, error: authError } = await db.auth.getUser();
+    if (authError || !user) {
+      location.replace('login.html?next=admin.html');
+      return;
+    }
+    const { data: profile, error: profileError } = await db
+      .from('profiles').select('role').eq('id', user.id).single();
+    if (profileError || profile?.role !== 'admin') {
+      showMessage('Access denied. This account is not assigned the administrator role.', true);
+      return;
+    }
+    document.getElementById('admin-email').textContent = user.email || 'Administrator';
+    content.hidden = false;
+    await loadBusinesses();
+  }
 
-function renderBusinesses() {
-  const search = searchInput.value.trim().toLowerCase();
-
-  const filtered = businesses.filter(b => {
-    const matchesStatus =
-      activeFilter === 'all' || b.status === activeFilter;
-
-    const searchable = [
-      b.business_name,
-      b.category_name_input,
-      b.town,
-      b.state,
-      b.phone
-    ].join(' ').toLowerCase();
-
-    return matchesStatus && searchable.includes(search);
+  rows.addEventListener('click', async event => {
+    const button = event.target.closest('button[data-id][data-status]');
+    if (!button) return;
+    const id = button.dataset.id;
+    const status = button.dataset.status;
+    if (!confirm(`Are you sure you want to mark this business as ${status}?`)) return;
+    button.disabled = true;
+    const { error } = await db.from('businesses').update({ status }).eq('id', id);
+    if (error) {
+      showMessage('Update failed: ' + error.message, true);
+      button.disabled = false;
+      return;
+    }
+    businesses = businesses.map(b => b.id === id ? { ...b, status } : b);
+    renderStats();
+    renderRows();
+    showMessage(`Business ${status}.`);
   });
 
-  if (!filtered.length) {
-    businessList.innerHTML =
-      '<div class="empty">No business listings found.</div>';
-    return;
-  }
-
-  businessList.innerHTML = filtered.map(b => {
-    const status = ['pending', 'approved', 'rejected'].includes(b.status)
-      ? b.status
-      : 'pending';
-
-    const location = [b.town, b.state].filter(Boolean).join(', ');
-    const created = b.created_at
-      ? new Date(b.created_at).toLocaleString()
-      : 'Date unavailable';
-
-    const payment = [].concat(b.business_payments || [])[0];
-    const paidUntil = b.paid_until
-      ? new Date(b.paid_until).toLocaleDateString('en-GB')
-      : 'Not yet';
-    const expired = b.paid_until && new Date(b.paid_until) < new Date();
-
-    return `
-      <article class="business-card">
-        <div class="business-top">
-          <div>
-            <h3>${escapeHtml(b.business_name)}</h3>
-            <p>${escapeHtml(b.category_name_input || 'Uncategorised')}</p>
-          </div>
-          <span class="status ${status}">${status}</span>
-        </div>
-
-        <p><strong>Location:</strong> ${escapeHtml(location || 'Not provided')}</p>
-        <p><strong>Phone:</strong> ${escapeHtml(b.phone || 'Not provided')}</p>
-        <p><strong>WhatsApp:</strong> ${escapeHtml(b.whatsapp || 'Not provided')}</p>
-        <p><strong>Address:</strong> ${escapeHtml(b.address || 'Not provided')}</p>
-        <p><strong>Description:</strong> ${escapeHtml(b.description || 'No description')}</p>
-        <p><strong>Sender:</strong> ${escapeHtml(payment?.payer_name || 'No payment details')}</p>
-        <p><strong>Reference:</strong> ${escapeHtml(payment?.payment_reference || 'None')}</p>
-        <p><strong>Paid until:</strong> ${escapeHtml(paidUntil)}${expired ? ' (expired)' : ''}</p>
-        <p><strong>Submitted:</strong> ${escapeHtml(created)}</p>
-
-        <div class="card-actions">
-          ${status !== 'approved' ? `
-            <button class="approve-button"
-              data-action="approve" data-id="${escapeHtml(b.id)}">
-              Approve
-            </button>` : ''}
-
-          ${status === 'approved' ? `
-            <button class="approve-button"
-              data-action="renew" data-id="${escapeHtml(b.id)}">
-              Renew 1 year
-            </button>` : ''}
-
-          ${status !== 'rejected' ? `
-            <button class="reject-button"
-              data-action="reject" data-id="${escapeHtml(b.id)}">
-              Reject
-            </button>` : ''}
-
-          <button class="delete-button"
-            data-action="delete" data-id="${escapeHtml(b.id)}">
-            Delete
-          </button>
-        </div>
-      </article>
-    `;
-  }).join('');
-}
-
-async function loadBusinesses() {
-  showMessage('Loading business listings...');
-
-  const { data, error } = await db
-    .from('businesses')
-    .select(`
-      id,
-      business_name,
-      description,
-      category_name_input,
-      phone,
-      whatsapp,
-      address,
-      town,
-      state,
-      status,
-      created_at,
-      paid_until,
-      business_payments(payer_name, payment_reference)
-    `)
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    showMessage('Could not load listings: ' + error.message);
-    return;
-  }
-
-  businesses = data || [];
-  updateCounts();
-  renderBusinesses();
-  showMessage(`${businesses.length} business listing(s) loaded.`);
-}
-
-async function manageBusiness(id, action) {
-  const business = businesses.find(b => b.id === id);
-  if (!business) return;
-
-  if (action === 'delete') {
-    if (!confirm(`Permanently delete "${business.business_name}"?`)) {
-      return;
-    }
-
-    const { error } = await db
-      .from('businesses')
-      .delete()
-      .eq('id', id);
-
-    if (error) {
-      showMessage('Delete failed: ' + error.message);
-      return;
-    }
-
-    showMessage('Business listing deleted.');
-  } else {
-    const newStatus = action === 'reject' ? 'rejected' : 'approved';
-    const changes = { status: newStatus };
-
-    if (newStatus === 'approved') {
-      if (!confirm('Have you seen the ₦2,000 in your Moniepoint account?')) {
-        return;
-      }
-      const current = business.paid_until ? new Date(business.paid_until) : null;
-      const active = current && current > new Date();
-      // A new year starts today, or is added on when renewing early
-      if (action === 'renew' || !active) {
-        const next = active ? current : new Date();
-        next.setFullYear(next.getFullYear() + 1);
-        changes.paid_until = next.toISOString();
-      }
-    }
-
-    const { error } = await db
-      .from('businesses')
-      .update(changes)
-      .eq('id', id);
-
-    if (error) {
-      showMessage('Status update failed: ' + error.message);
-      return;
-    }
-
-    showMessage(`Business listing ${newStatus}.`);
-  }
-
-  await loadBusinesses();
-}
-
-async function startDashboard() {
-  if (!db) {
-    showMessage('Supabase is not initialized. Check js/config.js.');
-    return;
-  }
-
-  const { data: userData, error: userError } = await db.auth.getUser();
-
-  if (userError || !userData.user) {
-    window.location.href = '/login.html';
-    return;
-  }
-
-  const { data: isAdmin, error: adminError } =
-    await db.rpc('is_arewabiz_admin');
-
-  if (adminError || isAdmin !== true) {
-    showMessage('Access denied. This account is not an administrator.');
-    return;
-  }
-
-  await loadBusinesses();
-}
-
-document.getElementById('refresh-button')
-  .addEventListener('click', loadBusinesses);
-
-document.getElementById('logout-button')
-  .addEventListener('click', async () => {
-    const { error } = await db.auth.signOut();
-
-    if (error) {
-      showMessage('Sign-out failed: ' + error.message);
-      return;
-    }
-
-    window.location.href = '/login.html';
+  filter.addEventListener('change', renderRows);
+  document.getElementById('refresh-button').addEventListener('click', loadBusinesses);
+  document.getElementById('signout-button').addEventListener('click', async () => {
+    await db.auth.signOut();
+    location.replace('login.html');
   });
-
-searchInput.addEventListener('input', renderBusinesses);
-
-document.querySelectorAll('.filter').forEach(button => {
-  button.addEventListener('click', () => {
-    activeFilter = button.dataset.filter;
-
-    document.querySelectorAll('.filter').forEach(item => {
-      item.classList.toggle('active', item === button);
-    });
-
-    renderBusinesses();
-  });
-});
-
-businessList.addEventListener('click', async event => {
-  const button = event.target.closest('button[data-action]');
-  if (!button) return;
-
-  button.disabled = true;
-
-  try {
-    await manageBusiness(button.dataset.id, button.dataset.action);
-  } finally {
-    button.disabled = false;
-  }
-});
-
-startDashboard();
+  checkAdmin();
+})();
